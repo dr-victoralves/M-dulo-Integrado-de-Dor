@@ -6,7 +6,25 @@ Coordinates all subsystems and provides main API
 from typing import Dict, Any, Optional
 import logging
 
+from clinical_assessment_system import ClinicalAssessment
+from clinical_dashboard import ClinicalDashboard
+from lifestyle_biomarker_analytics import LifestyleBiomarkerAnalytics
+from neuromodulation_ai import NeuromodulationAI
+from omic_integration_pipeline import OmicPipeline
+from pain_data_warehouse import PainDataWarehouse
+from research_protocols import ResearchProtocols
+
 logger = logging.getLogger(__name__)
+
+_SUBSYSTEMS = {
+    "clinical_assessment": ClinicalAssessment,
+    "omic_pipeline": OmicPipeline,
+    "neuromodulation_ai": NeuromodulationAI,
+    "lifestyle_analytics": LifestyleBiomarkerAnalytics,
+    "data_warehouse": PainDataWarehouse,
+    "research": ResearchProtocols,
+}
+_REQUIRED_MODULES = set(_SUBSYSTEMS) | {"dashboard"}
 
 
 class PainManagementSystem:
@@ -30,8 +48,11 @@ class PainManagementSystem:
     def initialize_modules(self) -> None:
         """Initialize all subsystem modules."""
         logger.info("Initializing all pain management modules")
-        # Module initialization will be done when subsystems are registered
-        pass
+        for name, factory in _SUBSYSTEMS.items():
+            if name not in self.modules:
+                self.register_module(name, factory())
+        if "dashboard" not in self.modules:
+            self.register_module("dashboard", ClinicalDashboard(self.modules["data_warehouse"]))
 
     def register_module(self, name: str, module: Any) -> None:
         """
@@ -63,9 +84,14 @@ class PainManagementSystem:
         Returns:
             Dictionary with status information
         """
+        status = "uninitialized"
+        if _REQUIRED_MODULES.issubset(self.modules):
+            status = "operational"
+        elif self.modules:
+            status = "partial"
         return {
             "system": "Integrated Pain Management System",
             "version": "1.0.0",
             "modules": list(self.modules.keys()),
-            "status": "operational"
+            "status": status
         }

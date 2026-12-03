@@ -57,6 +57,9 @@ class PainDataWarehouse:
             data_type: Type of clinical data (assessment, diagnosis, etc.)
             data: Clinical data to store
         """
+        if patient_id not in self.patients:
+            raise ValueError(f"Patient {patient_id} is not registered")
+
         record = {
             "patient_id": patient_id,
             "data_type": data_type,
@@ -75,6 +78,9 @@ class PainDataWarehouse:
             treatment_type: Type of treatment
             data: Treatment data to store
         """
+        if patient_id not in self.patients:
+            raise ValueError(f"Patient {patient_id} is not registered")
+
         record = {
             "patient_id": patient_id,
             "treatment_type": treatment_type,

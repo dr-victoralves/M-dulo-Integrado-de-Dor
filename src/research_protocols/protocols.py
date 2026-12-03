@@ -83,7 +83,8 @@ class ResearchProtocols:
         Returns:
             Enrollment record or None if enrollment failed
         """
-        if protocol_id not in self.protocols:
+        protocol = self.protocols.get(protocol_id)
+        if protocol is None or protocol["status"] != "active":
             return None
 
         if protocol_id not in self.studies:
@@ -116,11 +117,10 @@ class ResearchProtocols:
             data: Collected data
 
         Raises:
-            ValueError: If the patient is not enrolled in this study.
+            ValueError: If the protocol is unknown or the patient is not enrolled.
         """
         if protocol_id not in self.protocols:
-            logger.warning(f"Protocol {protocol_id} not found for data collection")
-            return
+            raise ValueError(f"Protocol {protocol_id} not found for data collection")
 
         if protocol_id not in self.studies or not any(
             participant["patient_id"] == patient_id

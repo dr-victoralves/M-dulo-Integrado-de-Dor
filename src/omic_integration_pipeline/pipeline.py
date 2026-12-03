@@ -46,6 +46,17 @@ class OmicPipeline:
         logger.info(f"Ingested genomic data for patient {patient_id}")
         return entry
 
+    def ingest_transcriptomic_data(self, patient_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Store transcript expression data for inclusion in the patient's profile."""
+        entry = {
+            "patient_id": patient_id,
+            "type": "transcriptomic",
+            "data": data,
+            "processed": True
+        }
+        self.omic_data["transcriptomic"].append(entry)
+        return entry
+
     def ingest_proteomic_data(self, patient_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Ingest proteomic data for a patient.
@@ -98,18 +109,15 @@ class OmicPipeline:
         Returns:
             Integrated omic profile or None if no data found
         """
-        integrated = {
-            "patient_id": patient_id,
-            "genomic": [d for d in self.omic_data["genomic"] if d["patient_id"] == patient_id],
-            "proteomic": [d for d in self.omic_data["proteomic"] if d["patient_id"] == patient_id],
-            "metabolomic": [d for d in self.omic_data["metabolomic"] if d["patient_id"] == patient_id]
+        profiles = {
+            modality: [entry for entry in entries if entry["patient_id"] == patient_id]
+            for modality, entries in self.omic_data.items()
         }
-
-        if not any([integrated["genomic"], integrated["proteomic"], integrated["metabolomic"]]):
+        if not any(profiles.values()):
             return None
 
         logger.info(f"Integrated omic data for patient {patient_id}")
-        return integrated
+        return {"patient_id": patient_id, **profiles}
 
     def identify_pain_biomarkers(self, patient_id: str) -> List[str]:
         """

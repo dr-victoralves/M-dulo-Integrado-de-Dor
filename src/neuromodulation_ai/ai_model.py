@@ -86,12 +86,18 @@ class NeuromodulationAI:
             return None
 
         efficacy_scores = [r["efficacy_score"] for r in patient_history]
+        trend = "stable"
+        if efficacy_scores[-1] > efficacy_scores[0]:
+            trend = "improving"
+        elif efficacy_scores[-1] < efficacy_scores[0]:
+            trend = "worsening"
+
         return {
             "patient_id": patient_id,
             "total_treatments": len(patient_history),
             "average_efficacy": sum(efficacy_scores) / len(efficacy_scores),
             "best_parameters": self._find_best_parameters(patient_history),
-            "trend": "improving" if len(efficacy_scores) > 1 and efficacy_scores[-1] > efficacy_scores[0] else "stable"
+            "trend": trend
         }
 
     def _find_best_parameters(self, history: List[Dict[str, Any]]) -> Dict[str, Any]:

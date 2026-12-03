@@ -71,8 +71,14 @@ class LifestyleBiomarkerAnalytics:
         if not all(isfinite(value) for value in sleep_hours + pain_levels):
             raise ValueError("Sleep and pain observations must be finite")
 
-        avg_sleep = fsum(sleep_hours) / len(sleep_hours)
-        avg_pain = fsum(pain_levels) / len(pain_levels)
+        def sample_mean(values):
+            # Preserve the exact input for constant series so centering yields zero.
+            if min(values) == max(values):
+                return values[0]
+            return fsum(values) / len(values)
+
+        avg_sleep = sample_mean(sleep_hours)
+        avg_pain = sample_mean(pain_levels)
         sleep_deviations = [value - avg_sleep for value in sleep_hours]
         pain_deviations = [value - avg_pain for value in pain_levels]
         numerator = fsum(a * b for a, b in zip(sleep_deviations, pain_deviations))

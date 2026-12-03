@@ -26,7 +26,7 @@ class ClinicalDashboard:
         self.widgets = []
         logger.info("Clinical Dashboard initialized")
 
-    def get_patient_overview(self, patient_id: str) -> Dict[str, Any]:
+    def get_patient_overview(self, patient_id: str) -> Optional[Dict[str, Any]]:
         """
         Get comprehensive patient overview for dashboard display.
 
@@ -34,21 +34,30 @@ class ClinicalDashboard:
             patient_id: Unique patient identifier
 
         Returns:
-            Patient overview data
+            Overview or None when the warehouse or patient is unavailable.
+            Missing pain measurements and treatment status are represented by None.
         """
+        if self.data_warehouse is None:
+            return None
+        patient_data = self.data_warehouse.query_patient_data(patient_id)
+        if patient_data is None:
+            return None
+
+        pain_level = next((
+            record["data"]["pain_level"]
+            for record in reversed(patient_data["clinical_records"])
+            if record["data"].get("pain_level") is not None
+        ), None)
+        treatments = patient_data["treatment_records"]
         overview = {
             "patient_id": patient_id,
-            "current_pain_level": 0,
-            "treatment_status": "active",
+            "current_pain_level": pain_level,
+            "treatment_status": treatments[-1]["data"].get("status") if treatments else None,
+            "total_records": patient_data["total_records"],
             "recent_assessments": [],
             "upcoming_appointments": [],
             "alerts": []
         }
-
-        if self.data_warehouse:
-            patient_data = self.data_warehouse.query_patient_data(patient_id)
-            if patient_data:
-                overview["total_records"] = patient_data["total_records"]
 
         logger.info(f"Generated overview for patient {patient_id}")
         return overview
